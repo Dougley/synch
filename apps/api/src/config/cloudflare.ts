@@ -51,6 +51,7 @@ export type CloudflareRuntimeEnv = Omit<
 	RETENTION_NOTIFICATION_QUEUE?: Queue<VaultRetentionEmailMessage>;
 	ADMIN_TOKEN?: string;
 	AUTH_EMAIL_PASSWORD?: string;
+	VERSION_HISTORY_RETENTION_DAYS?: string;
 };
 
 export type CloudflareHttpConfig = {
@@ -177,4 +178,25 @@ export function parseBooleanBinding(
 	}
 
 	throw new Error(`${name} must be a boolean`);
+}
+
+/**
+ * Self-hosted version-history retention, mirroring the Node runtime's
+ * VERSION_HISTORY_RETENTION_DAYS (1-36500 days). Unset keeps the
+ * self_hosted plan default. Ignored by the managed edition.
+ */
+export function readVersionHistoryRetentionDays(
+	env: Pick<CloudflareRuntimeEnv, "VERSION_HISTORY_RETENTION_DAYS">,
+): number | undefined {
+	const value = env.VERSION_HISTORY_RETENTION_DAYS;
+	if (value === undefined || String(value).trim() === "") {
+		return undefined;
+	}
+	const days = Number(String(value).trim());
+	if (!Number.isInteger(days) || days < 1 || days > 36_500) {
+		throw new Error(
+			"VERSION_HISTORY_RETENTION_DAYS must be an integer between 1 and 36500",
+		);
+	}
+	return days;
 }

@@ -10,6 +10,7 @@ import {
 	parseBooleanBinding,
 	parseCloudflareHttpConfig,
 	readCloudflareProfile,
+	readVersionHistoryRetentionDays,
 } from "./cloudflare";
 
 describe("Cloudflare config", () => {
@@ -185,5 +186,25 @@ describe("Cloudflare HTTP config OIDC and password-auth bindings", () => {
 			// one full log entry per request for as long as it goes unnoticed.
 			expect(recordSpy).toHaveBeenCalledTimes(1);
 		});
+	});
+});
+
+describe("readVersionHistoryRetentionDays", () => {
+	it("leaves retention to the plan default when unset or blank", () => {
+		expect(readVersionHistoryRetentionDays({})).toBeUndefined();
+		expect(readVersionHistoryRetentionDays({ VERSION_HISTORY_RETENTION_DAYS: " " })).toBeUndefined();
+	});
+
+	it("parses whole days within 1-36500", () => {
+		expect(readVersionHistoryRetentionDays({ VERSION_HISTORY_RETENTION_DAYS: "90" })).toBe(90);
+		expect(readVersionHistoryRetentionDays({ VERSION_HISTORY_RETENTION_DAYS: "36500" })).toBe(36_500);
+	});
+
+	it("rejects values the Node runtime would reject", () => {
+		for (const value of ["0", "-1", "1.5", "36501", "ninety"]) {
+			expect(() => readVersionHistoryRetentionDays({ VERSION_HISTORY_RETENTION_DAYS: value })).toThrow(
+				/VERSION_HISTORY_RETENTION_DAYS/,
+			);
+		}
 	});
 });
