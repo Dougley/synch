@@ -1,0 +1,36 @@
+// Remco's deployment of the self-hosted Synch API. Deploy:
+//   wrangler deploy -c wrangler.dougley.jsonc
+//   wrangler d1 migrations apply synch-db --remote -c wrangler.dougley.jsonc
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "synch",
+	"account_id": "412d13a687fef130f6ed2fd5ab46e10c",
+	"main": "src/index.ts",
+	"compatibility_date": "2026-04-14",
+	"compatibility_flags": ["nodejs_compat"],
+	"build": { "command": "node ./scripts/build-public.mjs", "watch_dir": "./web" },
+	"migrations": [{ "new_sqlite_classes": ["SyncCoordinator"], "tag": "v1" }],
+	"assets": { "directory": "./public", "html_handling": "drop-trailing-slash", "not_found_handling": "none" },
+	"upload_source_maps": true,
+	"rules": [{ "type": "Text", "globs": ["**/*.sql"], "fallthrough": true }],
+	"workers_dev": false,
+	"preview_urls": false,
+	"routes": [{ "pattern": "synch.dougley.com", "custom_domain": true }],
+	"observability": { "enabled": true },
+	"durable_objects": { "bindings": [{ "class_name": "SyncCoordinator", "name": "SYNC_COORDINATOR" }] },
+	"r2_buckets": [{ "binding": "SYNC_BLOBS", "bucket_name": "synch-blobs" }],
+	"d1_databases": [
+		{ "binding": "DB", "database_name": "synch-db", "database_id": "e46901b1-7624-4b94-b4a0-2dddca8ff91f", "migrations_dir": "drizzle" }
+	],
+	"vars": {
+		"SYNC_TOKEN_TTL_SECONDS": 120,
+		"SELF_HOSTED": true,
+		"VERSION_HISTORY_RETENTION_DAYS": "90",
+		"AUTH_EMAIL_PASSWORD": "disabled",
+		"OIDC_DISCOVERY_URL": "https://id.dougley.com/.well-known/openid-configuration",
+		"OIDC_CLIENT_ID": "6ab06a0e-b24b-44aa-bd1c-1867bff12d04",
+		"OIDC_PROVIDER_NAME": "Pocket ID",
+		"OIDC_SCOPES": "openid email profile"
+	},
+	"triggers": { "crons": ["*/5 * * * *"] }
+}
